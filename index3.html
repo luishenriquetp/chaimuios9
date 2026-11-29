@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Daigaku Timer - iOS 9</title>
+<style>
+  * {
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+  }
+  body {
+    font-family: -apple-system, Helvetica, Arial, sans-serif;
+    background-color: #141617;
+    color: #e8e6e3;
+    margin: 0;
+    padding: 12px;
+    text-align: center;
+  }
+  .container {
+    background-color: #1e2123;
+    padding: 16px;
+    border-radius: 12px;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    border: 1px solid #313639;
+    text-align: left;
+  }
+  .header {
+    text-align: center;
+    border-bottom: 1px solid #313639;
+    padding-bottom: 16px;
+  }
+  .badge {
+    display: inline-block;
+    background-color: #2b3d31;
+    color: #9be0b0;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+  .badge.avulso {
+    background-color: #4a3520;
+    color: #f6c384;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 12px 0 4px 0;
+    font-weight: 500;
+    color: #ffffff;
+  }
+  .timer {
+    font-size: 56px;
+    font-weight: bold;
+    margin: 8px 0;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+  .subtitle-box {
+    background-color: #141617;
+    border: 1px solid #2a2e30;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 12px auto;
+    font-size: 14px;
+    color: #cfd4d8;
+    min-height: 54px;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .controls {
+    text-align: center;
+    margin-top: 12px;
+  }
+  button {
+    display: inline-block;
+    background-color: #32373c;
+    color: #ffffff;
+    border: 1px solid #434950;
+    padding: 10px 14px;
+    margin: 4px 3px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    -webkit-appearance: none;
+  }
+  button:active {
+    background-color: #4a525a;
+  }
+  button.primary {
+    background-color: #38854d;
+    border-color: #38854d;
+    font-weight: bold;
+  }
+  button.warn {
+    background-color: #8a5a1e;
+    border-color: #a36b24;
+    font-weight: bold;
+  }
+  button.danger {
+    background-color: #b83232;
+    border-color: #b83232;
+    font-weight: bold;
+  }
+  .section-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #9aa0a6;
+    margin: 20px 0 8px 0;
+    font-weight: bold;
+  }
+  .schedule-list {
+    border: 1px solid #2c3135;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #181a1c;
+  }
+  .schedule-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background-color: #181a1c;
+    border: none;
+    border-bottom: 1px solid #262a2e;
+    border-radius: 0;
+    padding: 10px 12px;
+    margin: 0;
+    color: #d0d5da;
+    font-size: 14px;
+  }
+  .schedule-item:last-child {
+    border-bottom: none;
+  }
+  .schedule-item.active {
+    background-color: #24382b;
+    color: #a5e6ba;
+    font-weight: bold;
+  }
+  .schedule-time {
+    display: inline-block;
+    width: 98px;
+    color: #8ab4f8;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  .schedule-item.active .schedule-time {
+    color: #9be0b0;
+  }
+  .period-selector {
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: #9aa0a6;
+  }
+  select {
+    background-color: #25292c;
+    color: #ffffff;
+    border: 1px solid #434950;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-left: 6px;
+  }
+  .grid {
+    font-size: 0;
+  }
+  .scenario-btn {
+    display: inline-block;
+    vertical-align: top;
+    width: 48%;
+    margin: 1%;
+    text-align: left;
+    padding: 10px;
+    background-color: #25292c;
+    min-height: 58px;
+  }
+  .scenario-btn strong {
+    display: block;
+    font-size: 13px;
+    color: #ffffff;
+    margin-bottom: 3px;
+  }
+  .scenario-btn span {
+    display: block;
+    font-size: 11px;
+    color: #9aa0a6;
+  }
+  .ios-note {
+    font-size: 11px;
+    color: #7c8288;
+    text-align: center;
+    margin-top: 14px;
+  }
+  @media (max-width: 480px) {
+    .scenario-btn {
+      width: 100%;
+      margin: 4px 0;
+    }
+    .timer {
+      font-size: 46px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <span class="badge" id="step-badge">Etapa 1 de 13 &bull; Pr&eacute;-sinal</span>
+    <h1 id="phase-title">Aviso de Preparação (Yorei)</h1>
+    <div class="timer" id="display">02:00</div>
+    <div class="subtitle-box" id="subtitle">Toque em Iniciar para sincronizar com o hor&aacute;rio atual ou escolha um sinal abaixo.</div>
+    <div class="controls">
+      <button class="primary" onclick="startSyncedTimer()">&#9654; Iniciar</button>
+      <button onclick="pauseTimer()">&#10074;&#10074; Pausar</button>
+      <button onclick="nextStep(true)">&#9654;&#9654; Pr&oacute;xima Etapa</button>
+      <button class="warn" id="btn-return" style="display:none;" onclick="returnToSchedule()">&#8617; Voltar &agrave; Rotina</button>
+      <button onclick="stopAllAudio()">&#128263; Silenciar</button>
+    </div>
+  </div>
+
+  <div class="section-title">Grade Hor&aacute;ria Estudantil (06:53 &ndash; 12:30)</div>
+  <div class="schedule-list" id="schedule-list"></div>
+
+  <div class="section-title">Disparo Manual (Bloco Avulso 30 min + Retorno)</div>
+  <div class="period-selector">
+    <label for="aula-num">Tempo de aula para o bot&atilde;o 3:</label>
+    <select id="aula-num">
+      <option value="primeiro">1&ordm; Tempo</option>
+      <option value="segundo">2&ordm; Tempo</option>
+      <option value="terceiro">3&ordm; Tempo</option>
+      <option value="quarto">4&ordm; Tempo</option>
+    </select>
+  </div>
+
+  <div class="grid">
+    <button class="scenario-btn" onclick="triggerManualBlock(1)">
+      <strong>1. Pr&eacute;-sinal (Yorei)</strong>
+      <span>Toque curto (2 notas) &bull; Preparar material</span>
+    </button>
+    <button class="scenario-btn" onclick="triggerManualBlock(2)">
+      <strong>2. Per&iacute;odo Matutino</strong>
+      <span>Carrilh&atilde;o (1x) &bull; Asa no Kai</span>
+    </button>
+    <button class="scenario-btn" onclick="triggerManualBlock(3)">
+      <strong>3. In&iacute;cio de Aula</strong>
+      <span>Carrilh&atilde;o (2x) &bull; Jugy&#333; Kaishi</span>
+    </button>
+    <button class="scenario-btn" onclick="triggerManualBlock(4)">
+      <strong>4. Intervalo (Ky&#363;kei)</strong>
+      <span>Carrilh&atilde;o (1x) &bull; Pausa de 10 min</span>
+    </button>
+    <button class="scenario-btn" onclick="triggerManualBlock(5)">
+      <strong>5. Hor&aacute;rio do Almo&ccedil;o</strong>
+      <span>Carrilh&atilde;o (2x) &bull; Ky&#363;shoku</span>
+    </button>
+    <button class="scenario-btn" onclick="triggerManualBlock(6)">
+      <strong>6. Limpeza (O-s&#333;ji)</strong>
+      <span>Toque curto + M&uacute;sica Calma</span>
+    </button>
+    <button class="scenario-btn" onclick="triggerManualBlock(7)">
+      <strong>7. Encerramento</strong>
+      <span>Toque curto (2 notas) &bull; Kaeri no Kai</span>
+    </button>
+    <button class="scenario-btn" onclick="triggerManualBlock(8)">
+      <strong>8. In&iacute;cio de Clube</strong>
+      <span>Toque curto (2 notas) &bull; Bukatsud&#333;</span>
+    </button>
+    <button class="scenario-btn" onclick="triggerManualBlock(9)">
+      <strong>9. Sa&iacute;da (Gek&#333;)</strong>
+      <span>Hotaru no Hikari &bull; Encerrar dia</span>
+    </button>
+    <button class="scenario-btn danger" onclick="triggerManualBlock(10)">
+      <strong>10. Emerg&ecirc;ncia / Terremoto</strong>
+      <span>Sirene Cont&iacute;nua &bull; Hinan Kunren</span>
+    </button>
+  </div>
+
+  <div class="ios-note">Compat&iacute;vel com Safari iOS 9+ (iPad / iPhone) &bull; &Aacute;udio e Voz WebKit destravados</div>
+</div>
+
+<script>
+  var currentStep = 1;
+  var timeLeft = 120;
+  var isRunning = false;
+  var isAvulso = false;
+  var timerId = null;
+  var chimeTimeout = null;
+  var sharedAudioCtx = null;
+  var activeUtterance = null;
+  var cachedPtVoice = null;
+
+  function getSchedule(step) {
+    if (step === 1)  return { id: 1,  startH: 6,  startM: 53, mins: 2,  ord: null,       label: "Pré-sinal (Yorei)",      title: "Aviso de Preparação" };
+    if (step === 2)  return { id: 2,  startH: 6,  startM: 55, mins: 5,  ord: null,       label: "Asa no Kai",              title: "Período Matutino" };
+    if (step === 3)  return { id: 3,  startH: 7,  startM: 0,  mins: 50, ord: "primeiro", label: "1º Tempo (1-Gen)",   title: "1º Tempo de Aula" };
+    if (step === 4)  return { id: 4,  startH: 7,  startM: 50, mins: 10, ord: null,       label: "Kyūkei",             title: "Intervalo" };
+    if (step === 5)  return { id: 3,  startH: 8,  startM: 0,  mins: 50, ord: "segundo",  label: "2º Tempo (2-Gen)",   title: "2º Tempo de Aula" };
+    if (step === 6)  return { id: 4,  startH: 8,  startM: 50, mins: 10, ord: null,       label: "Kyūkei",             title: "Intervalo" };
+    if (step === 7)  return { id: 3,  startH: 9,  startM: 0,  mins: 50, ord: "terceiro", label: "3º Tempo (3-Gen)",   title: "3º Tempo de Aula" };
+    if (step === 8)  return { id: 4,  startH: 9,  startM: 50, mins: 10, ord: null,       label: "Kyūkei",             title: "Intervalo" };
+    if (step === 9)  return { id: 3,  startH: 10, startM: 0,  mins: 55, ord: "quarto",   label: "4º Tempo (4-Gen)",   title: "4º Tempo de Aula" };
+    if (step === 10) return { id: 7,  startH: 10, startM: 55, mins: 5,  ord: null,       label: "Kaeri no Kai",            title: "Reunião de Encerramento" };
+    if (step === 11) return { id: 5,  startH: 11, startM: 0,  mins: 45, ord: null,       label: "Kyūshoku",           title: "Horário do Almoço" };
+    if (step === 12) return { id: 6,  startH: 11, startM: 45, mins: 15, ord: null,       label: "O-sōji",             title: "Horário da Limpeza" };
+    return                  { id: 8,  startH: 12, startM: 0,  mins: 30, ord: null,       label: "Bukatsudō",          title: "Atividades de Clube" };
+  }
+
+  function padZero(n) {
+    return n < 10 ? "0" + n : "" + n;
+  }
+
+  function formatRange(item) {
+    var startTotal = item.startH * 60 + item.startM;
+    var endTotal = startTotal + item.mins;
+    var sH = padZero(Math.floor(startTotal / 60));
+    var sM = padZero(startTotal % 60);
+    var eH = padZero(Math.floor(endTotal / 60));
+    var eM = padZero(endTotal % 60);
+    return sH + ":" + sM + " - " + eH + ":" + eM;
+  }
+
+  function renderScheduleList() {
+    var container = document.getElementById("schedule-list");
+    var html = "";
+    for (var i = 1; i <= 13; i++) {
+      var item = getSchedule(i);
+      var activeClass = (!isAvulso && currentStep === i) ? " active" : "";
+      html += '<button class="schedule-item' + activeClass + '" onclick="jumpToStep(' + i + ')">';
+      html += '<span class="schedule-time">' + formatRange(item) + '</span> ';
+      html += item.title + ' (' + item.mins + ' min)';
+      html += '</button>';
+    }
+    container.innerHTML = html;
+  }
+
+  function loadVoices() {
+    if (!window.speechSynthesis) return;
+    var voices = window.speechSynthesis.getVoices();
+    if (!voices || !voices.length) return;
+    for (var i = 0; i < voices.length; i++) {
+      var lang = (voices[i].lang || "").toLowerCase();
+      if (lang.indexOf("pt-br") !== -1 || lang.indexOf("pt_br") !== -1) {
+        cachedPtVoice = voices[i];
+        return;
+      }
+    }
+    for (var j = 0; j < voices.length; j++) {
+      var lang2 = (voices[j].lang || "").toLowerCase();
+      if (lang2.indexOf("pt") === 0) {
+        cachedPtVoice = voices[j];
+        return;
+      }
+    }
+  }
+
+  if (window.speechSynthesis) {
+    loadVoices();
+    if (typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }
+
+  function unlockIOSMedia() {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === "suspended") {
+        sharedAudioCtx.resume();
+      }
+      try {
+        var buffer = sharedAudioCtx.createBuffer(1, 1, 22050);
+        var source = sharedAudioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(sharedAudioCtx.destination);
+        if (source.start) source.start(0);
+        else if (source.noteOn) source.noteOn(0);
+      } catch (e) {}
+    }
+
+    if (window.speechSynthesis) {
+      loadVoices();
+      try {
+        window.speechSynthesis.cancel();
+        var primer = new SpeechSynthesisUtterance(" ");
+        primer.lang = "pt-BR";
+        primer.volume = 0.01;
+        primer.rate = 2.0;
+        if (cachedPtVoice) primer.voice = cachedPtVoice;
+        window.speechSynthesis.speak(primer);
+      } catch (e2) {}
+    }
+  }
+
+  function playNote(ctx, freq, startOffset, duration, type, vol) {
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    var now = ctx.currentTime;
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, now + startOffset);
+    gain.gain.setValueAtTime(0.001, now + startOffset);
+    gain.gain.exponentialRampToValueAtTime(vol || 0.25, now + startOffset + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    if (osc.start) osc.start(now + startOffset);
+    else if (osc.noteOn) osc.noteOn(now + startOffset);
+    if (osc.stop) osc.stop(now + startOffset + duration);
+    else if (osc.noteOff) osc.noteOff(now + startOffset + duration);
+  }
+
+  function playShortTwoNote(isAscending, callback) {
+    var ctx = sharedAudioCtx;
+    if (isAscending) {
+      playNote(ctx, 783.99, 0.0, 0.35, "sine", 0.25);
+      playNote(ctx, 1046.50, 0.35, 0.65, "sine", 0.25);
+    } else {
+      playNote(ctx, 1318.51, 0.0, 0.35, "sine", 0.25);
+      playNote(ctx, 1046.50, 0.35, 0.65, "sine", 0.25);
+    }
+    if (callback) {
+      chimeTimeout = setTimeout(callback, 1150);
+    }
+  }
+
+  function playChime(repeats, callback) {
+    var ctx = sharedAudioCtx;
+    for (var r = 0; r < repeats; r++) {
+      var o = r * 6.2;
+      playNote(ctx, 349.23, o + 0.0, 0.6, "sine", 0.25);
+      playNote(ctx, 440.00, o + 0.6, 0.6, "sine", 0.25);
+      playNote(ctx, 392.00, o + 1.2, 0.6, "sine", 0.25);
+      playNote(ctx, 261.63, o + 1.8, 1.0, "sine", 0.25);
+      playNote(ctx, 261.63, o + 3.0, 0.6, "sine", 0.25);
+      playNote(ctx, 392.00, o + 3.6, 0.6, "sine", 0.25);
+      playNote(ctx, 440.00, o + 4.2, 0.6, "sine", 0.25);
+      playNote(ctx, 349.23, o + 4.8, 1.2, "sine", 0.25);
+    }
+    if (callback) {
+      chimeTimeout = setTimeout(callback, repeats * 6200);
+    }
+  }
+
+  function playHotaru(callback) {
+    var ctx = sharedAudioCtx;
+    playNote(ctx, 261.63, 0.0, 0.7, "triangle", 0.22);
+    playNote(ctx, 349.23, 0.7, 1.0, "triangle", 0.22);
+    playNote(ctx, 349.23, 1.7, 0.5, "triangle", 0.22);
+    playNote(ctx, 440.00, 2.2, 0.8, "triangle", 0.22);
+    playNote(ctx, 392.00, 3.0, 1.0, "triangle", 0.22);
+    playNote(ctx, 349.23, 4.0, 0.5, "triangle", 0.22);
+    playNote(ctx, 392.00, 4.5, 0.8, "triangle", 0.22);
+    playNote(ctx, 440.00, 5.3, 0.7, "triangle", 0.22);
+    playNote(ctx, 349.23, 6.0, 1.0, "triangle", 0.22);
+    playNote(ctx, 349.23, 7.0, 0.5, "triangle", 0.22);
+    playNote(ctx, 440.00, 7.5, 0.7, "triangle", 0.22);
+    playNote(ctx, 523.25, 8.2, 0.8, "triangle", 0.22);
+    playNote(ctx, 587.33, 9.0, 1.6, "triangle", 0.22);
+    if (callback) {
+      chimeTimeout = setTimeout(callback, 10800);
+    }
+  }
+
+  function playCleaningMusic() {
+    var ctx = sharedAudioCtx;
+    for (var loop = 0; loop < 3; loop++) {
+      var b = loop * 16;
+      playNote(ctx, 174.61, b + 0, 3.8, "sine", 0.06);
+      playNote(ctx, 220.00, b + 0, 3.8, "sine", 0.06);
+      playNote(ctx, 261.63, b + 0, 3.8, "sine", 0.06);
+      playNote(ctx, 196.00, b + 4, 3.8, "sine", 0.06);
+      playNote(ctx, 246.94, b + 4, 3.8, "sine", 0.06);
+      playNote(ctx, 293.66, b + 4, 3.8, "sine", 0.06);
+      playNote(ctx, 164.81, b + 8, 3.8, "sine", 0.06);
+      playNote(ctx, 196.00, b + 8, 3.8, "sine", 0.06);
+      playNote(ctx, 246.94, b + 8, 3.8, "sine", 0.06);
+      playNote(ctx, 220.00, b + 12, 3.8, "sine", 0.06);
+      playNote(ctx, 261.63, b + 12, 3.8, "sine", 0.06);
+      playNote(ctx, 329.63, b + 12, 3.8, "sine", 0.06);
+    }
+  }
+
+  function playSiren(callback) {
+    var ctx = sharedAudioCtx;
+    for (var i = 0; i < 6; i++) {
+      var t = i * 0.65;
+      playNote(ctx, 880, t, 0.28, "sawtooth", 0.20);
+      playNote(ctx, 659.25, t + 0.30, 0.28, "sawtooth", 0.20);
+    }
+    if (callback) {
+      chimeTimeout = setTimeout(callback, 4000);
+    }
+  }
+
+  function speakPT(text) {
+    document.getElementById("subtitle").innerText = text;
+    if (!window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      loadVoices();
+      activeUtterance = new SpeechSynthesisUtterance(text);
+      activeUtterance.lang = "pt-BR";
+      activeUtterance.rate = 0.96;
+      activeUtterance.pitch = 1.0;
+      activeUtterance.volume = 1.0;
+      if (cachedPtVoice) {
+        activeUtterance.voice = cachedPtVoice;
+      }
+      activeUtterance.onend = function() { activeUtterance = null; };
+      activeUtterance.onerror = function() { activeUtterance = null; };
+      window.speechSynthesis.speak(activeUtterance);
+    } catch (e) {}
+  }
+
+  function stopAllAudio() {
+    if (chimeTimeout) {
+      clearTimeout(chimeTimeout);
+      chimeTimeout = null;
+    }
+    if (window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {}
+    }
+    activeUtterance = null;
+  }
+
+  function getEventTitle(id) {
+    if (id === 1) return "Aviso de Preparação (Yorei)";
+    if (id === 2) return "Período Matutino (Asa no Kai)";
+    if (id === 3) return "Tempo de Aula (Jugyō Kaishi)";
+    if (id === 4) return "Intervalo (Kyūkei)";
+    if (id === 5) return "Horário do Almoço (Kyūshoku)";
+    if (id === 6) return "Horário da Limpeza (O-sōji)";
+    if (id === 7) return "Reunião de Encerramento (Kaeri no Kai)";
+    if (id === 8) return "Atividades de Clube (Bukatsudō)";
+    if (id === 9) return "Saída / Encerramento do Dia (Gekō)";
+    return "Alerta de Emergência (Hinan Kunren)";
+  }
+
+  function triggerEvent(id, customOrdinal) {
+    stopAllAudio();
+    unlockIOSMedia();
+    var ordinal = customOrdinal || document.getElementById("aula-num").value;
+
+    if (id === 1) {
+      playShortTwoNote(false, function() {
+        speakPT("Atenção, alunos. Faltam dois minutos para o início das aulas. Por favor, dirijam-se às suas salas, sentem-se em seus lugares e preparem o material.");
+      });
+    } else if (id === 2) {
+      playChime(1, function() {
+        speakPT("Bom dia a todos. O período matutino vai começar. Representantes de turma, por favor, iniciem a saudação e a chamada.");
+      });
+    } else if (id === 3) {
+      playChime(2, function() {
+        speakPT("Início do " + ordinal + " tempo de aula. Por favor, mantenham o silêncio e concentrem-se nos estudos.");
+      });
+    } else if (id === 4) {
+      playChime(1, function() {
+        speakPT("Fim do tempo de aula. Teremos agora um intervalo de dez minutos. Aproveitem para descansar e preparar o material para a próxima disciplina.");
+      });
+    } else if (id === 5) {
+      playChime(2, function() {
+        speakPT("Fim das aulas da manhã. É hora do almoço. Encarregados da refeição de hoje, por favor, higienizem as mãos, vistam os aventais e dirijam-se à cozinha para buscar os alimentos.");
+      });
+    } else if (id === 6) {
+      playShortTwoNote(true, function() {
+        playCleaningMusic();
+        speakPT("Atenção, alunos. Chegou o horário da limpeza diária. Cada grupo deve ir para a sua área designada. Vamos deixar nossa escola limpa e organizada com dedicação.");
+      });
+    } else if (id === 7) {
+      playShortTwoNote(false, function() {
+        speakPT("Fim das aulas do dia. Iniciaremos agora a reunião de encerramento. Ouçam com atenção os avisos finais dos professores.");
+      });
+    } else if (id === 8) {
+      playShortTwoNote(true, function() {
+        speakPT("Atenção, alunos. Iniciam-se agora as atividades de clube. Dirijam-se aos seus clubes e dediquem-se com disciplina.");
+      });
+    } else if (id === 9) {
+      playHotaru(function() {
+        speakPT("Atenção, alunos das atividades de clube. O horário de encerramento chegou. Guardem os equipamentos, tranquem as salas e retornem para suas casas com segurança. Tenham um bom descanso e até amanhã.");
+      });
+    } else if (id === 10) {
+      playSiren(function() {
+        speakPT("Atenção! Treinamento de evacuação. Um terremoto foi detectado. Protejam-se imediatamente debaixo das carteiras e cubram a cabeça. Aguardem as instruções dos professores para evacuar o prédio com calma.");
+      });
+    }
+  }
+
+  function updateUI(customTitle, customBadge) {
+    var minutos = padZero(Math.floor(timeLeft / 60));
+    var segundos = padZero(timeLeft % 60);
+    document.getElementById("display").innerText = minutos + ":" + segundos;
+
+    var badgeEl = document.getElementById("step-badge");
+    var returnBtn = document.getElementById("btn-return");
+
+    if (isAvulso) {
+      badgeEl.className = "badge avulso";
+      badgeEl.innerText = customBadge || "Bloco Avulso • 30 min";
+      document.getElementById("phase-title").innerText = customTitle || "Atividade Avulsa";
+      returnBtn.style.display = "inline-block";
+    } else {
+      var item = getSchedule(currentStep);
+      badgeEl.className = "badge";
+      badgeEl.innerText = "Etapa " + currentStep + " de 13 • " + item.label;
+      document.getElementById("phase-title").innerText = item.title;
+      returnBtn.style.display = "none";
+    }
+
+    document.title = minutos + ":" + segundos + " - Daigaku Timer";
+    renderScheduleList();
+  }
+
+  function startCountdownLoop() {
+    if (timerId) clearInterval(timerId);
+    isRunning = true;
+    timerId = setInterval(function() {
+      if (timeLeft > 0) {
+        timeLeft--;
+        var minutos = padZero(Math.floor(timeLeft / 60));
+        var segundos = padZero(timeLeft % 60);
+        document.getElementById("display").innerText = minutos + ":" + segundos;
+        document.title = minutos + ":" + segundos + " - Daigaku Timer";
+      } else {
+        if (isAvulso) {
+          returnToSchedule();
+        } else {
+          nextStep(true);
+        }
+      }
+    }, 1000);
+  }
+
+  function findSchedulePositionNow() {
+    var now = new Date();
+    var nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+    for (var i = 1; i <= 13; i++) {
+      var item = getSchedule(i);
+      var startSec = (item.startH * 60 + item.startM) * 60;
+      var endSec = startSec + (item.mins * 60);
+      if (nowSeconds >= startSec && nowSeconds < endSec) {
+        return { step: i, remaining: endSec - nowSeconds, outside: false };
+      }
+    }
+    return { step: 1, remaining: getSchedule(1).mins * 60, outside: true };
+  }
+
+  function startSyncedTimer() {
+    pauseTimer();
+    isAvulso = false;
+    var pos = findSchedulePositionNow();
+    currentStep = pos.step;
+    timeLeft = pos.remaining;
+    var item = getSchedule(currentStep);
+    updateUI();
+    triggerEvent(item.id, item.ord);
+    startCountdownLoop();
+  }
+
+  function returnToSchedule() {
+    startSyncedTimer();
+  }
+
+  function jumpToStep(stepNum) {
+    pauseTimer();
+    isAvulso = false;
+    currentStep = stepNum;
+    var item = getSchedule(currentStep);
+    timeLeft = item.mins * 60;
+    updateUI();
+    triggerEvent(item.id, item.ord);
+    startCountdownLoop();
+  }
+
+  function triggerManualBlock(eventId) {
+    pauseTimer();
+    isAvulso = true;
+    timeLeft = 30 * 60;
+    var title = getEventTitle(eventId);
+    updateUI(title, "Bloco Avulso • Retorno Automático");
+    triggerEvent(eventId, null);
+    startCountdownLoop();
+  }
+
+  function pauseTimer() {
+    isRunning = false;
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function nextStep(autoStart) {
+    pauseTimer();
+    stopAllAudio();
+    if (isAvulso) {
+      returnToSchedule();
+      return;
+    }
+    if (currentStep < 13) {
+      currentStep++;
+      var item = getSchedule(currentStep);
+      timeLeft = item.mins * 60;
+      updateUI();
+      if (autoStart) {
+        triggerEvent(item.id, item.ord);
+        startCountdownLoop();
+      }
+    } else {
+      triggerEvent(9, null);
+      renderScheduleList();
+    }
+  }
+
+  renderScheduleList();
+</script>
+</body>
+</html>

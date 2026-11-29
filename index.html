@@ -200,22 +200,22 @@
 <body>
 <div class="container">
   <div class="header">
-    <span class="badge" id="step-badge">Etapa 1 de 15 • Sincronizando</span>
-    <h1 id="phase-title">Carregando Cronograma Diurno</h1>
-    <div class="timer" id="display">00:00</div>
-    <div class="subtitle-box" id="subtitle">Toque em "Iniciar / Voltar ao Cronograma" para ativar o áudio e sincronizar.</div>
+    <span class="badge" id="step-badge">Sincronizando 24h...</span>
+    <h1 id="phase-title">Daigaku Timer Diurno (24h)</h1>
+    <div class="timer" id="display">--:--</div>
+    <div class="subtitle-box" id="subtitle">Toque em "▶ Iniciar / Voltar ao Cronograma" para iniciar a contagem e os avisos sonoros.</div>
     <div class="controls">
-      <button class="primary" onclick="startOrReturnSchedule()">▶ Iniciar / Voltar ao Cronograma</button>
+      <button class="primary" id="btn-main-action" onclick="startOrReturnSchedule()">▶ Iniciar / Voltar ao Cronograma</button>
       <button onclick="pauseTimer()">⏸ Pausar</button>
       <button onclick="nextStep(true)">⏭ Próxima Etapa</button>
       <button onclick="stopSpeech()">🔇 Silenciar Voz</button>
     </div>
   </div>
 
-  <div class="section-title">Grade Horária Diurna • Ciclo 24 Horas (00:00 – 24:00)</div>
+  <div class="section-title">Grade Horária Diurna (Ciclo 24h • 00:00 – 24:00)</div>
   <div class="schedule-list" id="schedule-list"></div>
 
-  <div class="section-title">Sinais Escolares Diurnos (Disparo Manual • 30 min com retorno)</div>
+  <div class="section-title">Sinais Escolares (Disparo Manual • 30 min com retorno)</div>
   <div class="period-selector">
     <label for="aula-num">Tempo de aula para o botão 3:</label>
     <select id="aula-num">
@@ -227,20 +227,18 @@
   </div>
 
   <div class="grid">
-    <button class="scenario-btn" onclick="triggerManualEvent(1)"><strong>1. Aviso de 2 Minutos (Yorei)</strong><span>Toque curto (2 notas) • Preparação</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(2)"><strong>2. Reunião Matinal (Asa no Kai)</strong><span>Carrilhão (1x) • Saudação e Chamada</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(1)"><strong>1. Pré-sinal (Yorei)</strong><span>Toque curto (2 notas) • Preparação</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(2)"><strong>2. Reunião Matinal</strong><span>Carrilhão (1x) • Asa no Kai</span></button>
     <button class="scenario-btn" onclick="triggerManualEvent(3)"><strong>3. Início de Aula</strong><span>Carrilhão (2x) • Jugyō Kaishi</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(4)"><strong>4. Intervalo (Kyūkei)</strong><span>Carrilhão (1x) • Pausa de 10 min</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(5)"><strong>5. Almoço (Kyūshoku)</strong><span>Carrilhão (1x) • Refeição e Descanso</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(6)"><strong>6. Limpeza Geral (O-sōji)</strong><span>Toque curto + Música Calma</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(7)"><strong>7. Clube (Bukatsudō)</strong><span>Carrilhão (1x) • Atividades de Clube</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(8)"><strong>8. Saída (Gekō)</strong><span>Hotaru no Hikari • Despedida</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(9)"><strong>9. Avisos Finais (Kaeri no Kai)</strong><span>Carrilhão (2x) • Reunião Final</span></button>
-    <button class="scenario-btn danger" onclick="triggerManualEvent(10)"><strong>10. Emergência / Terremoto</strong><span>Sirene Contínua • Hinan</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(4)"><strong>4. Intervalo / Almoço</strong><span>Carrilhão (1x) • Kyūkei / Kyūshoku</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(5)"><strong>5. Limpeza (O-sōji)</strong><span>Toque curto + Música Calma</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(6)"><strong>6. Avisos Finais / Clube</strong><span>Carrilhão (2x) • Kaeri no Kai</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(7)"><strong>7. Saída (Gekō)</strong><span>Hotaru no Hikari • Despedida</span></button>
+    <button class="scenario-btn danger" onclick="triggerManualEvent(8)"><strong>8. Emergência / Terremoto</strong><span>Sirene Contínua • Hinan</span></button>
   </div>
 </div>
 
-<audio id="bg-keepalive-audio" loop preload="auto"></audio>
+<audio id="bg-keepalive-audio" loop preload="auto" style="display:none;"></audio>
 
 <script>
   var currentStep = 1;
@@ -255,8 +253,6 @@
   var audioUnlocked = false;
   var bgAudioInitialized = false;
 
-  // Grade Diurna Completa (Ciclo 24h: 00:00 até 24:00)
-  // eventId: 0 = silêncio, 1 = Yorei, 2 = Asa no Kai, 3 = Aula, 4 = Intervalo, 5 = Almoço, 6 = Limpeza, 7 = Clube, 8 = Saída (Hotaru), 9 = Avisos Finais
   var stepsData = [
     { step: 1,  start: "00:00", end: "06:53", startMin: 0,         endMin: 6*60+53,  mins: 413, eventId: 0, ord: null,       label: "Aguardo Matinal",         title: "Aguardando Início das Aulas" },
     { step: 2,  start: "06:53", end: "06:55", startMin: 6*60+53,   endMin: 6*60+55,  mins: 2,   eventId: 1, ord: null,       label: "Pré-sinal (Yorei)",       title: "Aviso de 2 Minutos" },
@@ -268,53 +264,53 @@
     { step: 8,  start: "09:00", end: "09:50", startMin: 9*60,      endMin: 9*60+50,  mins: 50,  eventId: 3, ord: "terceiro", label: "3º Tempo (3-Gen)",        title: "3º Tempo de Aula" },
     { step: 9,  start: "09:50", end: "10:00", startMin: 9*60+50,   endMin: 10*60,    mins: 10,  eventId: 4, ord: null,       label: "Kyūkei",                  title: "Intervalo" },
     { step: 10, start: "10:00", end: "10:50", startMin: 10*60,     endMin: 10*60+50, mins: 50,  eventId: 3, ord: "quarto",   label: "4º Tempo (4-Gen)",        title: "4º Tempo de Aula" },
-    { step: 11, start: "10:50", end: "11:00", startMin: 10*60+50,  endMin: 11*60,    mins: 10,  eventId: 9, ord: null,       label: "Kaeri no Kai",            title: "Avisos Finais" },
-    { step: 12, start: "11:00", end: "11:45", startMin: 11*60,     endMin: 11*60+45, mins: 45,  eventId: 5, ord: null,       label: "Kyūshoku / Hiruyasumi",   title: "Almoço e Descanso" },
-    { step: 13, start: "11:45", end: "12:00", startMin: 11*60+45,  endMin: 12*60,    mins: 15,  eventId: 6, ord: null,       label: "O-sōji",                  title: "Limpeza Geral" },
-    { step: 14, start: "12:00", end: "12:30", startMin: 12*60,     endMin: 12*60+30, mins: 30,  eventId: 7, ord: null,       label: "Bukatsudō",               title: "Clube e Encerramento" },
-    { step: 15, start: "12:30", end: "24:00", startMin: 12*60+30,  endMin: 24*60,    mins: 690, eventId: 8, ord: null,       label: "Gekō (Hotaru no Hikari)", title: "Atividades Escolares Encerradas" }
+    { step: 11, start: "10:50", end: "11:00", startMin: 10*60+50,  endMin: 11*60,    mins: 10,  eventId: 6, ord: null,       label: "Kaeri no Kai",            title: "Avisos Finais" },
+    { step: 12, start: "11:00", end: "11:45", startMin: 11*60,     endMin: 11*60+45, mins: 45,  eventId: 9, ord: null,       label: "Kyūshoku / Hiruyasumi",   title: "Almoço e Descanso" },
+    { step: 13, start: "11:45", end: "12:00", startMin: 11*60+45,  endMin: 12*60,    mins: 15,  eventId: 5, ord: null,       label: "O-sōji",                  title: "Limpeza Geral" },
+    { step: 14, start: "12:00", end: "12:30", startMin: 12*60,     endMin: 12*60+30, mins: 30,  eventId: 10, ord: null,      label: "Bukatsudō",               title: "Clube e Encerramento" },
+    { step: 15, start: "12:30", end: "24:00", startMin: 12*60+30,  endMin: 24*60,    mins: 690, eventId: 7, ord: null,       label: "Gekō / Encerrado",        title: "Atividades Escolares Encerradas" }
   ];
 
-  // Buffer leve (4 segundos @ 8kHz mono 8-bit) com pulso subsônico de 20 Hz de 0,05 segundo (1 ciclo exato de 20 Hz)
-  function buildSubsonic20HzPulseBlobUrl() {
+  function buildSubsonic20Hz50msBlobUrl() {
     var sampleRate = 8000;
     var totalSeconds = 4;
-    var numSamples = sampleRate * totalSeconds; // 32000 bytes
-    var silenceSamples = Math.floor(sampleRate * 3.95); // 3,95 segundos de silêncio absoluto
-    var pulseSamples = numSamples - silenceSamples; // 0,05 segundo (50 ms = 1 ciclo exato de 20 Hz)
+    var numSamples = sampleRate * totalSeconds;
+    var pulseStartSample = Math.floor(sampleRate * 3.95);
+    var pulseDurationSamples = Math.floor(sampleRate * 0.05);
     var buffer = new ArrayBuffer(44 + numSamples);
     var view = new DataView(buffer);
 
-    function writeString(offset, str) {
+    function writeStr(offset, str) {
       for (var i = 0; i < str.length; i++) {
         view.setUint8(offset + i, str.charCodeAt(i));
       }
     }
 
-    writeString(0, 'RIFF');
+    writeStr(0, 'RIFF');
     view.setUint32(4, 36 + numSamples, true);
-    writeString(8, 'WAVE');
-    writeString(12, 'fmt ');
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
     view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
-    view.setUint16(22, 1, true); // Mono
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
     view.setUint32(24, sampleRate, true);
     view.setUint32(28, sampleRate, true);
     view.setUint16(32, 1, true);
-    view.setUint16(34, 8, true); // 8-bit
-    writeString(36, 'data');
+    view.setUint16(34, 8, true);
+    writeStr(36, 'data');
     view.setUint32(40, numSamples, true);
 
-    for (var s = 0; s < silenceSamples; s++) {
-      view.setUint8(44 + s, 128);
-    }
-
-    for (var p = 0; p < pulseSamples; p++) {
-      var t = p / sampleRate;
-      var env = Math.sin(Math.PI * (p / pulseSamples));
-      var wave = Math.sin(2 * Math.PI * 20 * t);
-      var sample = Math.round(128 + (2 * env * wave));
-      view.setUint8(44 + silenceSamples + p, sample);
+    var freq = 20.0;
+    for (var i = 0; i < numSamples; i++) {
+      var val = 128;
+      if (i >= pulseStartSample && i < pulseStartSample + pulseDurationSamples) {
+        var localPos = i - pulseStartSample;
+        var t = localPos / sampleRate;
+        var env = Math.sin(Math.PI * (localPos / pulseDurationSamples));
+        var wave = Math.sin(2 * Math.PI * freq * t) * env * 2.0;
+        val = Math.round(128 + wave);
+      }
+      view.setUint8(44 + i, val);
     }
 
     var blob = new Blob([buffer], { type: 'audio/wav' });
@@ -322,19 +318,37 @@
     return URLObj.createObjectURL(blob);
   }
 
-  function startBackgroundKeepAlive() {
-    var bgEl = document.getElementById('bg-keepalive-audio');
-    if (!bgEl) return;
-    if (!bgAudioInitialized) {
-      bgEl.src = buildSubsonic20HzPulseBlobUrl();
-      bgEl.volume = 0.03;
-      bgAudioInitialized = true;
-    }
-    if (bgEl.paused) {
+  function startKeepAliveAudio() {
+    var audioEl = document.getElementById('bg-keepalive-audio');
+    if (!audioEl) return;
+    try {
+      if (!bgAudioInitialized) {
+        audioEl.src = buildSubsonic20Hz50msBlobUrl();
+        audioEl.volume = 0.03;
+        bgAudioInitialized = true;
+      }
+      if (audioEl.paused) {
+        audioEl.play();
+      }
+    } catch (e) {}
+  }
+
+  function createFreshAudioCtx() {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (sharedAudioCtx) {
       try {
-        bgEl.play();
+        if (sharedAudioCtx.close) {
+          sharedAudioCtx.close();
+        }
       } catch (e) {}
+      sharedAudioCtx = null;
     }
+    sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+      try { sharedAudioCtx.resume(); } catch (e) {}
+    }
+    return sharedAudioCtx;
   }
 
   function getAudioCtx() {
@@ -343,31 +357,29 @@
       sharedAudioCtx = new AudioCtx();
     }
     if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
-      sharedAudioCtx.resume();
+      try { sharedAudioCtx.resume(); } catch (e) {}
     }
     return sharedAudioCtx;
   }
 
-  function unlockIOSMedia() {
-    startBackgroundKeepAlive();
-    var ctx = getAudioCtx();
-    if (ctx && !audioUnlocked) {
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      gain.gain.value = 0.0001;
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.onended = function() {
-        try { osc.disconnect(); gain.disconnect(); } catch (e) {}
-      };
-      if (osc.start) osc.start(0);
-      else if (osc.noteOn) osc.noteOn(0);
-      if (osc.stop) osc.stop(0.01);
-      else if (osc.noteOff) osc.noteOff(0.01);
+  function unlockIOSMedia(skipDummyOsc) {
+    startKeepAliveAudio();
+    if (!skipDummyOsc) {
+      var ctx = getAudioCtx();
+      if (ctx && !audioUnlocked) {
+        try {
+          var buf = ctx.createBuffer(1, 1, 22050);
+          var src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          if (src.start) src.start(0);
+          else if (src.noteOn) src.noteOn(0);
+        } catch (e) {}
+      }
     }
     if ('speechSynthesis' in window && !audioUnlocked) {
       try {
-        var warmup = new SpeechSynthesisUtterance(" ");
+        var warmup = new SpeechSynthesisUtterance("");
         warmup.lang = "pt-BR";
         warmup.volume = 0;
         window.speechSynthesis.speak(warmup);
@@ -382,10 +394,14 @@
     var gain = ctx.createGain();
     osc.type = type || 'sine';
     var startTime = ctx.currentTime + startOffset;
+    var safeVol = vol || 0.22;
     osc.frequency.setValueAtTime(freq, startTime);
-    gain.gain.setValueAtTime(0.001, startTime);
-    gain.gain.exponentialRampToValueAtTime(vol || 0.25, startTime + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+    gain.gain.setValueAtTime(0.0, startTime);
+    gain.gain.linearRampToValueAtTime(safeVol, startTime + 0.035);
+    gain.gain.setValueAtTime(safeVol, startTime + Math.max(0.04, duration - 0.08));
+    gain.gain.linearRampToValueAtTime(0.0, startTime + duration);
+
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.onended = function() {
@@ -393,59 +409,62 @@
     };
     if (osc.start) osc.start(startTime);
     else if (osc.noteOn) osc.noteOn(startTime);
-    if (osc.stop) osc.stop(startTime + duration);
-    else if (osc.noteOff) osc.noteOff(startTime + duration);
+    if (osc.stop) osc.stop(startTime + duration + 0.02);
+    else if (osc.noteOff) osc.noteOff(startTime + duration + 0.02);
   }
 
   function playShortChime(ascending, callback) {
-    var ctx = getAudioCtx();
+    var ctx = createFreshAudioCtx();
+    var delay = 0.06;
     if (ascending) {
-      playNote(ctx, 392.00, 0.0, 0.45, 'sine', 0.26);
-      playNote(ctx, 523.25, 0.42, 0.85, 'sine', 0.26);
+      playNote(ctx, 392.00, delay + 0.0, 0.45, 'sine', 0.24);
+      playNote(ctx, 523.25, delay + 0.42, 0.85, 'sine', 0.24);
     } else {
-      playNote(ctx, 659.25, 0.0, 0.45, 'sine', 0.26);
-      playNote(ctx, 523.25, 0.42, 0.85, 'sine', 0.26);
+      playNote(ctx, 659.25, delay + 0.0, 0.45, 'sine', 0.24);
+      playNote(ctx, 523.25, delay + 0.42, 0.85, 'sine', 0.24);
     }
     if (callback) {
-      chimeTimeout = setTimeout(callback, 1450);
+      chimeTimeout = setTimeout(callback, 1500);
     }
   }
 
   function playChime(repeats, callback) {
-    var ctx = getAudioCtx();
+    var ctx = createFreshAudioCtx();
+    var delay = 0.06;
     for (var r = 0; r < repeats; r++) {
-      var o = r * 6.2;
-      playNote(ctx, 349.23, o + 0.0, 0.6, 'sine', 0.25);
-      playNote(ctx, 440.00, o + 0.6, 0.6, 'sine', 0.25);
-      playNote(ctx, 392.00, o + 1.2, 0.6, 'sine', 0.25);
-      playNote(ctx, 261.63, o + 1.8, 1.0, 'sine', 0.25);
-      playNote(ctx, 261.63, o + 3.0, 0.6, 'sine', 0.25);
-      playNote(ctx, 392.00, o + 3.6, 0.6, 'sine', 0.25);
-      playNote(ctx, 440.00, o + 4.2, 0.6, 'sine', 0.25);
-      playNote(ctx, 349.23, o + 4.8, 1.2, 'sine', 0.25);
+      var o = delay + (r * 6.2);
+      playNote(ctx, 349.23, o + 0.0, 0.58, 'sine', 0.22);
+      playNote(ctx, 440.00, o + 0.6, 0.58, 'sine', 0.22);
+      playNote(ctx, 392.00, o + 1.2, 0.58, 'sine', 0.22);
+      playNote(ctx, 261.63, o + 1.8, 0.98, 'sine', 0.22);
+      playNote(ctx, 261.63, o + 3.0, 0.58, 'sine', 0.22);
+      playNote(ctx, 392.00, o + 3.6, 0.58, 'sine', 0.22);
+      playNote(ctx, 440.00, o + 4.2, 0.58, 'sine', 0.22);
+      playNote(ctx, 349.23, o + 4.8, 1.18, 'sine', 0.22);
     }
     if (callback) {
-      chimeTimeout = setTimeout(callback, repeats * 6200);
+      chimeTimeout = setTimeout(callback, (repeats * 6200) + 100);
     }
   }
 
   function playHotaru(callback) {
-    var ctx = getAudioCtx();
-    playNote(ctx, 261.63, 0.0, 0.7, 'triangle', 0.22);
-    playNote(ctx, 349.23, 0.7, 1.0, 'triangle', 0.22);
-    playNote(ctx, 349.23, 1.7, 0.5, 'triangle', 0.22);
-    playNote(ctx, 440.00, 2.2, 0.8, 'triangle', 0.22);
-    playNote(ctx, 392.00, 3.0, 1.0, 'triangle', 0.22);
-    playNote(ctx, 349.23, 4.0, 0.5, 'triangle', 0.22);
-    playNote(ctx, 392.00, 4.5, 0.8, 'triangle', 0.22);
-    playNote(ctx, 440.00, 5.3, 0.7, 'triangle', 0.22);
-    playNote(ctx, 349.23, 6.0, 1.0, 'triangle', 0.22);
-    playNote(ctx, 349.23, 7.0, 0.5, 'triangle', 0.22);
-    playNote(ctx, 440.00, 7.5, 0.7, 'triangle', 0.22);
-    playNote(ctx, 523.25, 8.2, 0.8, 'triangle', 0.22);
-    playNote(ctx, 587.33, 9.0, 1.6, 'triangle', 0.22);
+    var ctx = createFreshAudioCtx();
+    var d = 0.06;
+    playNote(ctx, 261.63, d + 0.0, 0.68, 'triangle', 0.20);
+    playNote(ctx, 349.23, d + 0.7, 0.98, 'triangle', 0.20);
+    playNote(ctx, 349.23, d + 1.7, 0.48, 'triangle', 0.20);
+    playNote(ctx, 440.00, d + 2.2, 0.78, 'triangle', 0.20);
+    playNote(ctx, 392.00, d + 3.0, 0.98, 'triangle', 0.20);
+    playNote(ctx, 349.23, d + 4.0, 0.48, 'triangle', 0.20);
+    playNote(ctx, 392.00, d + 4.5, 0.78, 'triangle', 0.20);
+    playNote(ctx, 440.00, d + 5.3, 0.68, 'triangle', 0.20);
+    playNote(ctx, 349.23, d + 6.0, 0.98, 'triangle', 0.20);
+    playNote(ctx, 349.23, d + 7.0, 0.48, 'triangle', 0.20);
+    playNote(ctx, 440.00, d + 7.5, 0.68, 'triangle', 0.20);
+    playNote(ctx, 523.25, d + 8.2, 0.78, 'triangle', 0.20);
+    playNote(ctx, 587.33, d + 9.0, 1.58, 'triangle', 0.20);
     if (callback) {
-      chimeTimeout = setTimeout(callback, 10800);
+      chimeTimeout = setTimeout(callback, 10850);
     }
   }
 
@@ -453,30 +472,31 @@
     var ctx = getAudioCtx();
     for (var loop = 0; loop < 3; loop++) {
       var b = loop * 16;
-      playNote(ctx, 174.61, b + 0, 3.8, 'sine', 0.06);
-      playNote(ctx, 220.00, b + 0, 3.8, 'sine', 0.06);
-      playNote(ctx, 261.63, b + 0, 3.8, 'sine', 0.06);
-      playNote(ctx, 196.00, b + 4, 3.8, 'sine', 0.06);
-      playNote(ctx, 246.94, b + 4, 3.8, 'sine', 0.06);
-      playNote(ctx, 293.66, b + 4, 3.8, 'sine', 0.06);
-      playNote(ctx, 164.81, b + 8, 3.8, 'sine', 0.06);
-      playNote(ctx, 196.00, b + 8, 3.8, 'sine', 0.06);
-      playNote(ctx, 246.94, b + 8, 3.8, 'sine', 0.06);
-      playNote(ctx, 220.00, b + 12, 3.8, 'sine', 0.06);
-      playNote(ctx, 261.63, b + 12, 3.8, 'sine', 0.06);
-      playNote(ctx, 329.63, b + 12, 3.8, 'sine', 0.06);
+      playNote(ctx, 174.61, b + 0, 3.8, 'sine', 0.055);
+      playNote(ctx, 220.00, b + 0, 3.8, 'sine', 0.055);
+      playNote(ctx, 261.63, b + 0, 3.8, 'sine', 0.055);
+      playNote(ctx, 196.00, b + 4, 3.8, 'sine', 0.055);
+      playNote(ctx, 246.94, b + 4, 3.8, 'sine', 0.055);
+      playNote(ctx, 293.66, b + 4, 3.8, 'sine', 0.055);
+      playNote(ctx, 164.81, b + 8, 3.8, 'sine', 0.055);
+      playNote(ctx, 196.00, b + 8, 3.8, 'sine', 0.055);
+      playNote(ctx, 246.94, b + 8, 3.8, 'sine', 0.055);
+      playNote(ctx, 220.00, b + 12, 3.8, 'sine', 0.055);
+      playNote(ctx, 261.63, b + 12, 3.8, 'sine', 0.055);
+      playNote(ctx, 329.63, b + 12, 3.8, 'sine', 0.055);
     }
   }
 
   function playSiren(callback) {
-    var ctx = getAudioCtx();
+    var ctx = createFreshAudioCtx();
+    var d = 0.06;
     for (var i = 0; i < 6; i++) {
-      var t = i * 0.65;
-      playNote(ctx, 880, t, 0.28, 'sawtooth', 0.20);
-      playNote(ctx, 659.25, t + 0.30, 0.28, 'sawtooth', 0.20);
+      var t = d + (i * 0.65);
+      playNote(ctx, 880, t, 0.28, 'sawtooth', 0.18);
+      playNote(ctx, 659.25, t + 0.30, 0.28, 'sawtooth', 0.18);
     }
     if (callback) {
-      chimeTimeout = setTimeout(callback, 4000);
+      chimeTimeout = setTimeout(callback, 4050);
     }
   }
 
@@ -509,20 +529,18 @@
   }
 
   function triggerEvent(id, customOrdinal) {
-    unlockIOSMedia();
+    unlockIOSMedia(true);
     stopSpeech();
-    if (id === 0) {
-      document.getElementById('subtitle').innerText = "Período de aguardo matinal. O aviso de 2 minutos tocará automaticamente às 06:53.";
-      return;
-    }
     var ordinal = customOrdinal || document.getElementById('aula-num').value;
-    if (id === 1) {
+    if (id === 0) {
+      document.getElementById('subtitle').innerText = "Aguardando o início do período matinal às 06:53.";
+    } else if (id === 1) {
       playShortChime(false, function() {
-        speakPT("Atenção, alunos. Faltam dois minutos para o início das atividades escolares. Por favor, dirijam-se às suas salas, sentem-se em seus lugares e preparem o material.");
+        speakPT("Atenção, alunos. Faltam dois minutos para a reunião matinal. Por favor, dirijam-se às suas salas, sentem-se em seus lugares e preparem o material.");
       });
     } else if (id === 2) {
       playChime(1, function() {
-        speakPT("Bom dia a todos. Iniciaremos agora a reunião matinal. Representantes de turma, por favor, conduzam a saudação e a chamada.");
+        speakPT("Bom dia a todos. Iniciaremos agora a reunião matinal e a chamada. Representantes de turma, por favor, conduzam a saudação inicial.");
       });
     } else if (id === 3) {
       playChime(2, function() {
@@ -530,64 +548,61 @@
       });
     } else if (id === 4) {
       playChime(1, function() {
-        speakPT("Fim do tempo de aula. Teremos agora um intervalo de dez minutos. Aproveitem para descansar e preparar o material para a próxima disciplina.");
+        speakPT("Fim do tempo de aula. Teremos agora um intervalo de dez minutos. Aproveitem para descansar e preparar o material para a próxima aula.");
       });
     } else if (id === 5) {
       playShortChime(true, function() {
-        speakPT("Fim das aulas da manhã. Chegou o horário do almoço escolar. Organizem suas carteiras e façam uma boa refeição.");
+        playCleaningMusic();
+        speakPT("Atenção, alunos. Chegou o horário da limpeza geral. Cada grupo deve limpar e organizar a sua área designada com dedicação.");
       });
     } else if (id === 6) {
-      playShortChime(true, function() {
-        playCleaningMusic();
-        speakPT("Atenção, alunos. Chegou o horário da limpeza geral. Cada grupo deve organizar a sua área designada com dedicação.");
+      playChime(2, function() {
+        speakPT("Fim das aulas da manhã. Iniciaremos agora os avisos finais antes do horário de almoço. Ouçam com atenção as orientações dos professores.");
       });
     } else if (id === 7) {
-      playChime(1, function() {
-        speakPT("Início das atividades de clube. Dirijam-se aos seus respectivos grupos e aproveitem o treino e a prática.");
+      playHotaru(function() {
+        speakPT("As atividades escolares e de clube de hoje foram encerradas. Guardem seus materiais, organizem as salas e retornem para suas casas com segurança. Até amanhã.");
       });
     } else if (id === 8) {
-      playHotaru(function() {
-        speakPT("As atividades de clube e o horário escolar encerraram. Guardem seus materiais, organizem os espaços e retornem para suas casas com segurança. Tenham uma ótima tarde e até amanhã.");
-      });
-    } else if (id === 9) {
-      playChime(2, function() {
-        speakPT("Fim do quarto tempo de aula. Iniciaremos agora a reunião de encerramento com os avisos finais antes do horário do almoço.");
-      });
-    } else if (id === 10) {
       playSiren(function() {
         speakPT("Atenção! Treinamento de evacuação. Um terremoto foi detectado. Protejam-se imediatamente debaixo das carteiras e cubram a cabeça. Aguardem as instruções dos professores para evacuar o prédio com calma.");
+      });
+    } else if (id === 9) {
+      playChime(1, function() {
+        speakPT("Horário de almoço e descanso. Agradeçam pela refeição e aproveitem este momento com tranquilidade antes da limpeza.");
+      });
+    } else if (id === 10) {
+      playChime(2, function() {
+        speakPT("Início do horário das atividades de clube. Dirijam-se aos seus respectivos locais de treino ou reunião até o encerramento às doze e trinta.");
       });
     }
   }
 
   function getManualTitle(id) {
-    if (id === 1) return "Avulso: Aviso de 2 Minutos (Yorei)";
-    if (id === 2) return "Avulso: Reunião Matinal (Asa no Kai)";
+    if (id === 1) return "Avulso: Pré-sinal (Yorei)";
+    if (id === 2) return "Avulso: Reunião Matinal";
     if (id === 3) return "Avulso: Início de Aula";
-    if (id === 4) return "Avulso: Intervalo (Kyūkei)";
-    if (id === 5) return "Avulso: Almoço (Kyūshoku)";
-    if (id === 6) return "Avulso: Limpeza Geral (O-sōji)";
-    if (id === 7) return "Avulso: Clube (Bukatsudō)";
-    if (id === 8) return "Avulso: Saída (Gekō)";
-    if (id === 9) return "Avulso: Avisos Finais (Kaeri no Kai)";
+    if (id === 4) return "Avulso: Intervalo / Almoço";
+    if (id === 5) return "Avulso: Limpeza (O-sōji)";
+    if (id === 6) return "Avulso: Avisos Finais / Clube";
+    if (id === 7) return "Avulso: Saída (Gekō)";
     return "Avulso: Emergência / Terremoto";
   }
 
   function triggerManualEvent(id) {
-    unlockIOSMedia();
     pauseTimer();
     isManualBlock = true;
     timeLeft = 30 * 60;
     stepEndTimestamp = Date.now() + (timeLeft * 1000);
     var badge = document.getElementById('step-badge');
     badge.className = "badge manual";
-    badge.innerText = "Bloco Avulso • 30 min (Retorno Automático)";
+    badge.innerText = "Bloco Avulso • 30 min (Toque no botão verde para voltar)";
     document.getElementById('phase-title').innerText = getManualTitle(id);
     renderScheduleList();
     updateDisplayOnly();
     triggerEvent(id, null);
     isRunning = true;
-    timerId = setInterval(tick, 1000);
+    timerId = setInterval(tick, 500);
   }
 
   function padZero(num) {
@@ -595,13 +610,13 @@
   }
 
   function updateDisplayOnly() {
-    var totalHours = Math.floor(timeLeft / 3600);
-    var remSecs = timeLeft % 3600;
-    var minutos = padZero(Math.floor(remSecs / 60));
-    var segundos = padZero(remSecs % 60);
-    var formatted = totalHours > 0 ? (padZero(totalHours) + ":" + minutos + ":" + segundos) : (minutos + ":" + segundos);
-    document.getElementById('display').innerText = formatted;
-    document.title = formatted + " - Daigaku Diurno 24h";
+    var total = timeLeft < 0 ? 0 : timeLeft;
+    var horas = Math.floor(total / 3600);
+    var minutos = padZero(Math.floor((total % 3600) / 60));
+    var segundos = padZero(total % 60);
+    var textoTimer = horas > 0 ? (padZero(horas) + ":" + minutos + ":" + segundos) : (minutos + ":" + segundos);
+    document.getElementById('display').innerText = textoTimer;
+    document.title = textoTimer + " - Daigaku Diurno 24h";
   }
 
   function renderScheduleList() {
@@ -629,7 +644,6 @@
   }
 
   function selectScheduleStep(stepNumber) {
-    unlockIOSMedia();
     pauseTimer();
     isManualBlock = true;
     currentStep = stepNumber;
@@ -638,80 +652,73 @@
     stepEndTimestamp = Date.now() + (timeLeft * 1000);
     var badge = document.getElementById('step-badge');
     badge.className = "badge manual";
-    badge.innerText = "Etapa Manual (" + info.start + " – " + info.end + ") • " + info.label;
-    document.getElementById('phase-title').innerText = info.title + " (Manual)";
+    badge.innerText = "Manual • Etapa " + currentStep + " de " + stepsData.length + " (" + info.label + ")";
+    document.getElementById('phase-title').innerText = info.title + " (" + info.start + " – " + info.end + ")";
     updateDisplayOnly();
     renderScheduleList();
     triggerEvent(info.eventId, info.ord);
     isRunning = true;
-    timerId = setInterval(tick, 1000);
+    timerId = setInterval(tick, 500);
   }
 
-  function findCurrentStepIndexByClock() {
+  function syncToCurrentClock(playAudioNow) {
     var now = new Date();
     var nowTotalSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-    for (var i = 0; i < stepsData.length; i++) {
-      var sStart = stepsData[i].startMin * 60;
-      var sEnd = stepsData[i].endMin * 60;
-      if (nowTotalSecs >= sStart && nowTotalSecs < sEnd) {
-        return i;
-      }
-    }
-    return 0;
-  }
-
-  function syncToCurrentClock(shouldPlayAudio) {
-    var now = new Date();
-    var nowTotalSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-    var idx = findCurrentStepIndexByClock();
-    var s = stepsData[idx];
-    var sEnd = s.endMin * 60;
-
     isManualBlock = false;
-    currentStep = s.step;
-    timeLeft = sEnd - nowTotalSecs;
-    if (timeLeft <= 0) timeLeft = 1;
-    stepEndTimestamp = Date.now() + (timeLeft * 1000);
-    updateUI();
 
-    if (shouldPlayAudio) {
-      triggerEvent(s.eventId, s.ord);
+    for (var i = 0; i < stepsData.length; i++) {
+      var s = stepsData[i];
+      var sStart = s.startMin * 60;
+      var sEnd = s.endMin * 60;
+      if (nowTotalSecs >= sStart && nowTotalSecs < sEnd) {
+        currentStep = s.step;
+        timeLeft = sEnd - nowTotalSecs;
+        stepEndTimestamp = Date.now() + (timeLeft * 1000);
+        updateUI();
+        if (playAudioNow) {
+          triggerEvent(s.eventId, s.ord);
+        }
+        return;
+      }
     }
   }
 
   function tick() {
-    var bgEl = document.getElementById('bg-keepalive-audio');
-    if (bgEl && bgAudioInitialized && bgEl.paused) {
-      try { bgEl.play(); } catch (e) {}
-    }
-
+    if (!isRunning) return;
     var remaining = Math.ceil((stepEndTimestamp - Date.now()) / 1000);
     if (remaining > 0) {
-      timeLeft = remaining;
-      updateDisplayOnly();
+      if (remaining !== timeLeft) {
+        timeLeft = remaining;
+        updateDisplayOnly();
+      }
     } else {
       timeLeft = 0;
       updateDisplayOnly();
       if (isManualBlock) {
         pauseTimer();
         syncToCurrentClock(true);
-        isRunning = true;
-        timerId = setInterval(tick, 1000);
+        if (timeLeft > 0) {
+          isRunning = true;
+          timerId = setInterval(tick, 500);
+        }
       } else {
         pauseTimer();
         syncToCurrentClock(true);
-        isRunning = true;
-        timerId = setInterval(tick, 1000);
+        if (timeLeft > 0) {
+          isRunning = true;
+          timerId = setInterval(tick, 500);
+        }
       }
     }
   }
 
   function startOrReturnSchedule() {
-    unlockIOSMedia();
     pauseTimer();
     syncToCurrentClock(true);
-    isRunning = true;
-    timerId = setInterval(tick, 1000);
+    if (timeLeft > 0) {
+      isRunning = true;
+      timerId = setInterval(tick, 500);
+    }
   }
 
   function pauseTimer() {
@@ -723,14 +730,13 @@
   }
 
   function nextStep(autoStart) {
-    unlockIOSMedia();
     pauseTimer();
     stopSpeech();
     if (isManualBlock) {
       syncToCurrentClock(autoStart);
-      if (autoStart) {
+      if (autoStart && timeLeft > 0) {
         isRunning = true;
-        timerId = setInterval(tick, 1000);
+        timerId = setInterval(tick, 500);
       }
       return;
     }
@@ -740,13 +746,19 @@
       currentStep = 1;
     }
     var info = stepsData[currentStep - 1];
+    isManualBlock = true;
     timeLeft = info.mins * 60;
     stepEndTimestamp = Date.now() + (timeLeft * 1000);
-    updateUI();
+    var badge = document.getElementById('step-badge');
+    badge.className = "badge manual";
+    badge.innerText = "Manual • Etapa " + currentStep + " de " + stepsData.length + " (" + info.label + ")";
+    document.getElementById('phase-title').innerText = info.title + " (" + info.start + " – " + info.end + ")";
+    updateDisplayOnly();
+    renderScheduleList();
     if (autoStart) {
       triggerEvent(info.eventId, info.ord);
       isRunning = true;
-      timerId = setInterval(tick, 1000);
+      timerId = setInterval(tick, 500);
     }
   }
 

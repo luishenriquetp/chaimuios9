@@ -200,10 +200,10 @@
 <body>
 <div class="container">
   <div class="header">
-    <span class="badge" id="step-badge">Etapa 1 de 15 • Período Pré-Aula</span>
-    <h1 id="phase-title">Aguardando Início das Aulas (00:00 – 06:53)</h1>
+    <span class="badge" id="step-badge">Sincronizando 24h...</span>
+    <h1 id="phase-title">Carregando Cronograma Diurno</h1>
     <div class="timer" id="display">00:00</div>
-    <div class="subtitle-box" id="subtitle">Toque em "Iniciar / Voltar ao Cronograma" para ativar o áudio e acompanhar a rotina diurna.</div>
+    <div class="subtitle-box" id="subtitle">Toque em "Iniciar / Voltar ao Cronograma" para ativar o áudio em 2º plano e sincronizar com a hora atual.</div>
     <div class="controls">
       <button class="primary" onclick="startOrReturnToSchedule()">▶ Iniciar / Voltar ao Cronograma</button>
       <button onclick="pauseTimer()">⏸ Pausar</button>
@@ -227,20 +227,19 @@
   </div>
 
   <div class="grid">
-    <button class="scenario-btn" onclick="triggerManualEvent(1)"><strong>1. Pré-sinal (Yorei)</strong><span>Toque curto (2 notas) • Preparação</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(2)"><strong>2. Reunião Matinal</strong><span>Carrilhão (1x) • Asa no Kai</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(1)"><strong>1. Pré-sinal (Yorei)</strong><span>Toque curto (2 notas) • Aviso de 2 min</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(2)"><strong>2. Reunião Matinal</strong><span>Carrilhão (1x) • Asa no Kai e Chamada</span></button>
     <button class="scenario-btn" onclick="triggerManualEvent(3)"><strong>3. Início de Aula</strong><span>Carrilhão (2x) • Jugyō Kaishi</span></button>
     <button class="scenario-btn" onclick="triggerManualEvent(4)"><strong>4. Intervalo (Kyūkei)</strong><span>Carrilhão (1x) • Pausa de 10 min</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(9)"><strong>5. Almoço (Kyūshoku)</strong><span>Toque curto + Música Leve</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(5)"><strong>6. Limpeza (O-sōji)</strong><span>Toque curto + Música Calma</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(6)"><strong>7. Avisos Finais</strong><span>Carrilhão (2x) • Kaeri no Kai</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(10)"><strong>8. Clube (Bukatsudō)</strong><span>Carrilhão (1x) • Atividades de Clube</span></button>
-    <button class="scenario-btn" onclick="triggerManualEvent(7)"><strong>9. Saída (Gekō)</strong><span>Hotaru no Hikari • Encerramento</span></button>
-    <button class="scenario-btn danger" onclick="triggerManualEvent(8)"><strong>10. Emergência / Terremoto</strong><span>Sirene Contínua • Hinan</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(5)"><strong>5. Almoço (Kyūshoku)</strong><span>Carrilhão (1x) • Pausa para Refeição</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(6)"><strong>6. Limpeza (O-sōji)</strong><span>Toque curto + Música Calma</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(7)"><strong>7. Clube (Bukatsudō)</strong><span>Carrilhão (2x) • Atividades de Clube</span></button>
+    <button class="scenario-btn" onclick="triggerManualEvent(8)"><strong>8. Saída (Gekō)</strong><span>Hotaru no Hikari • Encerramento</span></button>
+    <button class="scenario-btn danger" onclick="triggerManualEvent(9)"><strong>9. Emergência / Terremoto</strong><span>Sirene Contínua • Hinan</span></button>
   </div>
 </div>
 
-<audio id="bg-keepalive-audio" loop="loop" preload="auto"></audio>
+<audio id="bg-keepalive" loop preload="auto" style="display:none;"></audio>
 
 <script>
   var currentStep = 1;
@@ -253,93 +252,89 @@
   var sharedAudioCtx = null;
   var activeUtterance = null;
   var audioUnlocked = false;
-  var bgAudioStarted = false;
+  var keepAliveReady = false;
 
+  // Grade Horária Diurna 24 Horas (15 etapas de 00:00 até 24:00)
   var stepsData = [
-    { step: 1,  start: "00:00", end: "06:53", startMin: 0,         endMin: 6*60+53,  mins: 413, eventId: 0,  ord: null,       label: "Aguardo / Madrugada",     title: "Aguardando Início das Aulas" },
-    { step: 2,  start: "06:53", end: "06:55", startMin: 6*60+53,   endMin: 6*60+55,  mins: 2,   eventId: 1,  ord: null,       label: "Pré-sinal (Yorei)",       title: "Aviso de 2 Minutos" },
-    { step: 3,  start: "06:55", end: "07:00", startMin: 6*60+55,   endMin: 7*60,     mins: 5,   eventId: 2,  ord: null,       label: "Asa no Kai",              title: "Reunião Matinal e Chamada" },
-    { step: 4,  start: "07:00", end: "07:50", startMin: 7*60,      endMin: 7*60+50,  mins: 50,  eventId: 3,  ord: "primeiro", label: "1º Tempo (1-Gen)",        title: "1º Tempo de Aula" },
-    { step: 5,  start: "07:50", end: "08:00", startMin: 7*60+50,   endMin: 8*60,     mins: 10,  eventId: 4,  ord: null,       label: "Kyūkei",                  title: "Intervalo" },
-    { step: 6,  start: "08:00", end: "08:50", startMin: 8*60,      endMin: 8*60+50,  mins: 50,  eventId: 3,  ord: "segundo",  label: "2º Tempo (2-Gen)",        title: "2º Tempo de Aula" },
-    { step: 7,  start: "08:50", end: "09:00", startMin: 8*60+50,   endMin: 9*60,     mins: 10,  eventId: 4,  ord: null,       label: "Kyūkei",                  title: "Intervalo" },
-    { step: 8,  start: "09:00", end: "09:50", startMin: 9*60,      endMin: 9*60+50,  mins: 50,  eventId: 3,  ord: "terceiro", label: "3º Tempo (3-Gen)",        title: "3º Tempo de Aula" },
-    { step: 9,  start: "09:50", end: "10:00", startMin: 9*60+50,   endMin: 10*60,    mins: 10,  eventId: 4,  ord: null,       label: "Kyūkei",                  title: "Intervalo" },
-    { step: 10, start: "10:00", end: "10:50", startMin: 10*60,     endMin: 10*60+50, mins: 50,  eventId: 3,  ord: "quarto",   label: "4º Tempo (4-Gen)",        title: "4º Tempo de Aula" },
-    { step: 11, start: "10:50", end: "11:00", startMin: 10*60+50,  endMin: 11*60,    mins: 10,  eventId: 6,  ord: null,       label: "Kaeri no Kai",            title: "Avisos Finais" },
-    { step: 12, start: "11:00", end: "11:45", startMin: 11*60,     endMin: 11*60+45, mins: 45,  eventId: 9,  ord: null,       label: "Kyūshoku / Hiruyasumi",   title: "Almoço e Descanso" },
-    { step: 13, start: "11:45", end: "12:00", startMin: 11*60+45,  endMin: 12*60,    mins: 15,  eventId: 5,  ord: null,       label: "O-sōji",                  title: "Limpeza Geral" },
-    { step: 14, start: "12:00", end: "12:30", startMin: 12*60,     endMin: 12*60+30, mins: 30,  eventId: 10, ord: null,       label: "Bukatsudō / Gekō",        title: "Clube e Encerramento" },
-    { step: 15, start: "12:30", end: "24:00", startMin: 12*60+30,  endMin: 24*60,    mins: 690, eventId: 7,  ord: null,       label: "Encerrado / Repouso",     title: "Atividades Escolares Encerradas" }
+    { step: 1,  start: "00:00", end: "06:53", startMin: 0,         endMin: 6*60+53,  mins: 413, eventId: 0, ord: null,       label: "Aguardo Matinal",         title: "Aguardando Início das Aulas" },
+    { step: 2,  start: "06:53", end: "06:55", startMin: 6*60+53,   endMin: 6*60+55,  mins: 2,   eventId: 1, ord: null,       label: "Pré-sinal (Yorei)",       title: "Aviso de 2 Minutos" },
+    { step: 3,  start: "06:55", end: "07:00", startMin: 6*60+55,   endMin: 7*60,     mins: 5,   eventId: 2, ord: null,       label: "Asa no Kai",              title: "Reunião Matinal e Chamada" },
+    { step: 4,  start: "07:00", end: "07:50", startMin: 7*60,      endMin: 7*60+50,  mins: 50,  eventId: 3, ord: "primeiro", label: "1º Tempo (1-Gen)",        title: "1º Tempo de Aula" },
+    { step: 5,  start: "07:50", end: "08:00", startMin: 7*60+50,   endMin: 8*60,     mins: 10,  eventId: 4, ord: null,       label: "Kyūkei",                  title: "Intervalo" },
+    { step: 6,  start: "08:00", end: "08:50", startMin: 8*60,      endMin: 8*60+50,  mins: 50,  eventId: 3, ord: "segundo",  label: "2º Tempo (2-Gen)",        title: "2º Tempo de Aula" },
+    { step: 7,  start: "08:50", end: "09:00", startMin: 8*60+50,   endMin: 9*60,     mins: 10,  eventId: 4, ord: null,       label: "Kyūkei",                  title: "Intervalo" },
+    { step: 8,  start: "09:00", end: "09:50", startMin: 9*60,      endMin: 9*60+50,  mins: 50,  eventId: 3, ord: "terceiro", label: "3º Tempo (3-Gen)",        title: "3º Tempo de Aula" },
+    { step: 9,  start: "09:50", end: "10:00", startMin: 9*60+50,   endMin: 10*60,    mins: 10,  eventId: 4, ord: null,       label: "Kyūkei",                  title: "Intervalo" },
+    { step: 10, start: "10:00", end: "10:50", startMin: 10*60,     endMin: 10*60+50, mins: 50,  eventId: 3, ord: "quarto",   label: "4º Tempo (4-Gen)",        title: "4º Tempo de Aula" },
+    { step: 11, start: "10:50", end: "11:00", startMin: 10*60+50,  endMin: 11*60,    mins: 10,  eventId: 10, ord: null,      label: "Kaeri no Kai",            title: "Avisos Finais" },
+    { step: 12, start: "11:00", end: "11:45", startMin: 11*60,     endMin: 11*60+45, mins: 45,  eventId: 5, ord: null,       label: "Kyūshoku / Hiruyasumi",   title: "Almoço e Descanso" },
+    { step: 13, start: "11:45", end: "12:00", startMin: 11*60+45,  endMin: 12*60,    mins: 15,  eventId: 6, ord: null,       label: "O-sōji",                  title: "Limpeza Geral" },
+    { step: 14, start: "12:00", end: "12:30", startMin: 12*60,     endMin: 12*60+30, mins: 30,  eventId: 7, ord: null,       label: "Bukatsudō",               title: "Atividades de Clube" },
+    { step: 15, start: "12:30", end: "24:00", startMin: 12*60+30,  endMin: 24*60,    mins: 690, eventId: 8, ord: null,       label: "Gekō (Hotaru no Hikari)", title: "Atividades Escolares Encerradas" }
   ];
 
+  // Combina Frequência Subsônica de 20 Hz + Pulso Curto a cada 4 segundos
+  // 3,9s de silêncio absoluto (128) + 0,1s com 2 ciclos senoidais de 20 Hz suavizados (amplitude ±2, volume 0.03)
   function buildSubsonic20HzPulseBlobUrl() {
-    try {
-      var sampleRate = 8000;
-      var durationSeconds = 4;
-      var numSamples = sampleRate * durationSeconds;
-      var pulseSamples = Math.floor(sampleRate * 0.1);
-      var silenceSamples = numSamples - pulseSamples;
-      var headerSize = 44;
-      var buffer = new ArrayBuffer(headerSize + numSamples);
-      var view = new DataView(buffer);
+    var sampleRate = 8000;
+    var totalSeconds = 4;
+    var numSamples = sampleRate * totalSeconds; // 32.000 bytes (~32 KB)
+    var silenceSamples = Math.floor(sampleRate * 3.9); // 31.200 amostras de silêncio
+    var pulseSamples = numSamples - silenceSamples; // 800 amostras = 0,1 segundo (2 ciclos exatos de 20 Hz)
+    var freq = 20; // 20 Hz subsônico puro
+    var buffer = new ArrayBuffer(44 + numSamples);
+    var view = new DataView(buffer);
 
-      function writeStr(offset, str) {
-        for (var i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
+    function writeString(offset, str) {
+      for (var i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
       }
+    }
 
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + numSamples, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate, true);
-      view.setUint16(32, 1, true);
-      view.setUint16(34, 8, true);
-      writeStr(36, 'data');
-      view.setUint32(40, numSamples, true);
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate, true);
+    view.setUint16(32, 1, true);
+    view.setUint16(34, 8, true); // 8-bit
+    writeString(36, 'data');
+    view.setUint32(40, numSamples, true);
 
-      for (var i = 0; i < silenceSamples; i++) {
-        view.setUint8(headerSize + i, 128);
+    var twoPi = 2 * Math.PI;
+    for (var i = 0; i < numSamples; i++) {
+      if (i < silenceSamples) {
+        view.setUint8(44 + i, 128);
+      } else {
+        var pIdx = i - silenceSamples;
+        var progress = pIdx / pulseSamples;
+        var envelope = Math.sin(Math.PI * progress); // Fade-in e fade-out senoidal sem clique
+        var wave = Math.sin((twoPi * freq * pIdx) / sampleRate);
+        var val = Math.round(128 + (wave * envelope * 2));
+        view.setUint8(44 + i, val);
       }
-      for (var j = 0; j < pulseSamples; j++) {
-        var t = j / sampleRate;
-        var env = Math.sin(Math.PI * (j / pulseSamples));
-        var wave = Math.sin(2 * Math.PI * 20 * t);
-        var val = Math.round(128 + wave * env * 12);
-        view.setUint8(headerSize + silenceSamples + j, val);
-      }
+    }
 
-      var BlobBuilder = window.Blob;
-      if (BlobBuilder) {
-        var blob = new BlobBuilder([buffer], { type: 'audio/wav' });
-        var URLObj = window.URL || window.webkitURL;
-        if (URLObj && URLObj.createObjectURL) {
-          return URLObj.createObjectURL(blob);
-        }
-      }
-    } catch (e) {}
-    return "";
+    var blob = new Blob([buffer], { type: 'audio/wav' });
+    var URLObj = window.URL || window.webkitURL;
+    return URLObj.createObjectURL(blob);
   }
 
-  function startBackgroundKeepAlive() {
-    if (bgAudioStarted) return;
-    var bgAudio = document.getElementById('bg-keepalive-audio');
+  function startKeepAliveAudio() {
+    var bgAudio = document.getElementById('bg-keepalive');
     if (!bgAudio) return;
-    try {
-      var url = buildSubsonic20HzPulseBlobUrl();
-      if (url) {
-        bgAudio.src = url;
-        bgAudio.volume = 0.03;
-        bgAudio.play();
-        bgAudioStarted = true;
-      }
-    } catch (e) {}
+    if (!keepAliveReady) {
+      bgAudio.src = buildSubsonic20HzPulseBlobUrl();
+      bgAudio.volume = 0.03;
+      keepAliveReady = true;
+    }
+    if (bgAudio.paused) {
+      try { bgAudio.play(); } catch (e) {}
+    }
   }
 
   function getAudioCtx() {
@@ -354,7 +349,7 @@
   }
 
   function unlockIOSMedia() {
-    startBackgroundKeepAlive();
+    startKeepAliveAudio();
     var ctx = getAudioCtx();
     if (ctx && !audioUnlocked) {
       var osc = ctx.createOscillator();
@@ -362,10 +357,13 @@
       gain.gain.value = 0.0001;
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = function() {
+        try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+      };
       if (osc.start) osc.start(0);
       else if (osc.noteOn) osc.noteOn(0);
-      if (osc.stop) osc.stop(0.01);
-      else if (osc.noteOff) osc.noteOff(0.01);
+      if (osc.stop) osc.stop(ctx.currentTime + 0.02);
+      else if (osc.noteOff) osc.noteOff(ctx.currentTime + 0.02);
     }
     if ('speechSynthesis' in window && !audioUnlocked) {
       try {
@@ -515,14 +513,14 @@
     stopSpeech();
     var ordinal = customOrdinal || document.getElementById('aula-num').value;
     if (id === 0) {
-      document.getElementById('subtitle').innerText = "Período de aguardo antes das 06:53. O cronômetro avançará automaticamente no horário programado.";
+      document.getElementById('subtitle').innerText = "Aguardando o início das aulas às 06:53.";
     } else if (id === 1) {
       playShortChime(false, function() {
         speakPT("Atenção, alunos. Faltam dois minutos para a reunião matinal e o início das aulas. Por favor, dirijam-se às suas salas e preparem o material.");
       });
     } else if (id === 2) {
       playChime(1, function() {
-        speakPT("Bom dia a todos. Vamos iniciar a reunião matinal e a chamada. Representantes de turma, por favor, conduzam a saudação.");
+        speakPT("Bom dia a todos. Iniciaremos agora a reunião matinal e a chamada. Representantes de turma, por favor, conduzam a saudação.");
       });
     } else if (id === 3) {
       playChime(2, function() {
@@ -533,63 +531,72 @@
         speakPT("Fim do tempo de aula. Teremos agora um intervalo de dez minutos. Aproveitem para descansar e preparar o material para a próxima aula.");
       });
     } else if (id === 5) {
-      playShortChime(true, function() {
-        playCleaningMusic();
-        speakPT("Atenção, alunos. Chegou o horário da limpeza geral. Cada grupo deve limpar e organizar sua sala e área designada com dedicação.");
+      playChime(1, function() {
+        speakPT("Fim das aulas da manhã. Chegou o horário do almoço e descanso. Façam uma boa refeição e aproveitem o intervalo.");
       });
     } else if (id === 6) {
-      playChime(2, function() {
-        speakPT("Fim das aulas da manhã. Iniciaremos agora os avisos finais antes do horário do almoço.");
+      playShortChime(true, function() {
+        playCleaningMusic();
+        speakPT("Atenção, alunos. Chegou o horário da limpeza geral. Cada grupo deve organizar e limpar a sua área designada com dedicação.");
       });
     } else if (id === 7) {
-      playHotaru(function() {
-        speakPT("O horário escolar e as atividades de clube encerraram. Guardem seus materiais e retornem para suas casas com segurança. Até amanhã.");
+      playChime(2, function() {
+        speakPT("Fim da limpeza. Iniciaremos agora o horário das atividades de clube. Dirijam-se às áreas dos seus respectivos clubes.");
       });
     } else if (id === 8) {
-      playSiren(function() {
-        speakPT("Atenção! Treinamento de evacuação. Um terremoto foi detectado. Protejam-se imediatamente debaixo das carteiras e cubram a cabeça. Aguardem as instruções dos professores.");
+      playHotaru(function() {
+        speakPT("As atividades de clube e o horário escolar encerraram. Guardem seus materiais e retornem para suas casas com segurança. Até amanhã.");
       });
     } else if (id === 9) {
-      playShortChime(true, function() {
-        speakPT("Horário do almoço e descanso. Bom apetite a todos. Lembrem-se de organizar os utensílios antes do horário da limpeza.");
+      playSiren(function() {
+        speakPT("Atenção! Treinamento de evacuação. Um terremoto foi detectado. Protejam-se imediatamente debaixo das carteiras e cubram a cabeça. Aguardem as instruções dos professores para evacuar o prédio com calma.");
       });
     } else if (id === 10) {
       playChime(1, function() {
-        speakPT("Início das atividades de clube. Dirijam-se aos seus respectivos clubes e sigam as orientações dos responsáveis.");
+        speakPT("Fim do quarto tempo de aula. Iniciaremos agora a reunião de encerramento com os avisos finais antes do horário de almoço.");
       });
     }
   }
 
   function getManualTitle(id) {
     if (id === 1) return "Avulso: Pré-sinal (Yorei)";
-    if (id === 2) return "Avulso: Reunião Matinal";
+    if (id === 2) return "Avulso: Reunião Matinal (Asa no Kai)";
     if (id === 3) return "Avulso: Início de Aula";
     if (id === 4) return "Avulso: Intervalo (Kyūkei)";
-    if (id === 5) return "Avulso: Limpeza (O-sōji)";
-    if (id === 6) return "Avulso: Avisos Finais";
-    if (id === 7) return "Avulso: Saída (Gekō)";
-    if (id === 9) return "Avulso: Almoço (Kyūshoku)";
-    if (id === 10) return "Avulso: Clube (Bukatsudō)";
+    if (id === 5) return "Avulso: Almoço (Kyūshoku)";
+    if (id === 6) return "Avulso: Limpeza (O-sōji)";
+    if (id === 7) return "Avulso: Clube (Bukatsudō)";
+    if (id === 8) return "Avulso: Saída (Gekō)";
     return "Avulso: Emergência / Terremoto";
+  }
+
+  function triggerManualEvent(id) {
+    unlockIOSMedia();
+    pauseTimer();
+    isManualBlock = true;
+    timeLeft = 30 * 60;
+    stepEndTimestamp = Date.now() + (timeLeft * 1000);
+    var badge = document.getElementById('step-badge');
+    badge.className = "badge manual";
+    badge.innerText = "Bloco Avulso • 30 min (Retorno Automático)";
+    document.getElementById('phase-title').innerText = getManualTitle(id);
+    renderScheduleList();
+    updateDisplayOnly();
+    triggerEvent(id, null);
+    isRunning = true;
+    timerId = setInterval(tick, 500);
   }
 
   function padZero(num) {
     return num < 10 ? "0" + num : "" + num;
   }
 
-  function formatDuration(totalSecs) {
-    if (totalSecs < 0) totalSecs = 0;
-    var hours = Math.floor(totalSecs / 3600);
-    var minutos = Math.floor((totalSecs % 3600) / 60);
-    var segundos = totalSecs % 60;
-    if (hours > 0) {
-      return padZero(hours) + ":" + padZero(minutos) + ":" + padZero(segundos);
-    }
-    return padZero(minutos) + ":" + padZero(segundos);
-  }
-
   function updateDisplayOnly() {
-    var formatted = formatDuration(timeLeft);
+    var totalSeg = timeLeft < 0 ? 0 : timeLeft;
+    var horas = Math.floor(totalSeg / 3600);
+    var minutos = padZero(Math.floor((totalSeg % 3600) / 60));
+    var segundos = padZero(totalSeg % 60);
+    var formatted = horas > 0 ? (padZero(horas) + ":" + minutos + ":" + segundos) : (minutos + ":" + segundos);
     document.getElementById('display').innerText = formatted;
     document.title = formatted + " - Daigaku Diurno 24h";
   }
@@ -618,31 +625,6 @@
     renderScheduleList();
   }
 
-  function startCountdownInterval() {
-    if (timerId) {
-      clearInterval(timerId);
-      timerId = null;
-    }
-    stepEndTimestamp = Date.now() + (timeLeft * 1000);
-    isRunning = true;
-    timerId = setInterval(tick, 500);
-  }
-
-  function triggerManualEvent(id) {
-    unlockIOSMedia();
-    pauseTimer();
-    isManualBlock = true;
-    timeLeft = 30 * 60;
-    var badge = document.getElementById('step-badge');
-    badge.className = "badge manual";
-    badge.innerText = "Bloco Avulso • 30 min (Retorno Automático)";
-    document.getElementById('phase-title').innerText = getManualTitle(id);
-    renderScheduleList();
-    updateDisplayOnly();
-    triggerEvent(id, null);
-    startCountdownInterval();
-  }
-
   function selectScheduleStep(stepNumber) {
     unlockIOSMedia();
     pauseTimer();
@@ -650,17 +632,19 @@
     currentStep = stepNumber;
     var info = stepsData[currentStep - 1];
     timeLeft = info.mins * 60;
+    stepEndTimestamp = Date.now() + (timeLeft * 1000);
     var badge = document.getElementById('step-badge');
     badge.className = "badge manual";
-    badge.innerText = "Simulação Manual • Etapa " + currentStep + " de " + stepsData.length;
+    badge.innerText = "Etapa Manual • " + info.label;
     document.getElementById('phase-title').innerText = info.title + " (" + info.start + " – " + info.end + ")";
     updateDisplayOnly();
     renderScheduleList();
     triggerEvent(info.eventId, info.ord);
-    startCountdownInterval();
+    isRunning = true;
+    timerId = setInterval(tick, 500);
   }
 
-  function syncToCurrentClock(playAudio) {
+  function syncToCurrentClock(silent) {
     var now = new Date();
     var nowTotalSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
     isManualBlock = false;
@@ -672,37 +656,40 @@
       if (nowTotalSecs >= sStart && nowTotalSecs < sEnd) {
         currentStep = s.step;
         timeLeft = sEnd - nowTotalSecs;
+        stepEndTimestamp = Date.now() + (timeLeft * 1000);
         updateUI();
-        if (playAudio) {
+        if (!silent) {
           triggerEvent(s.eventId, s.ord);
         }
         return;
       }
     }
-
-    currentStep = 1;
-    timeLeft = stepsData[0].endMin * 60 - nowTotalSecs;
-    if (timeLeft <= 0) timeLeft = 60;
-    updateUI();
   }
 
   function tick() {
     if (!isRunning) return;
+    startKeepAliveAudio();
     var remaining = Math.ceil((stepEndTimestamp - Date.now()) / 1000);
     if (remaining > 0) {
-      if (remaining !== timeLeft) {
-        timeLeft = remaining;
-        updateDisplayOnly();
-      }
+      timeLeft = remaining;
+      updateDisplayOnly();
     } else {
       timeLeft = 0;
       updateDisplayOnly();
       if (isManualBlock) {
         pauseTimer();
-        syncToCurrentClock(true);
-        startCountdownInterval();
+        syncToCurrentClock(false);
+        if (timeLeft > 0) {
+          isRunning = true;
+          timerId = setInterval(tick, 500);
+        }
       } else {
-        nextStep(true);
+        pauseTimer();
+        syncToCurrentClock(false);
+        if (timeLeft > 0) {
+          isRunning = true;
+          timerId = setInterval(tick, 500);
+        }
       }
     }
   }
@@ -711,8 +698,11 @@
     unlockIOSMedia();
     pauseTimer();
     stopSpeech();
-    syncToCurrentClock(true);
-    startCountdownInterval();
+    syncToCurrentClock(false);
+    if (timeLeft > 0) {
+      isRunning = true;
+      timerId = setInterval(tick, 500);
+    }
   }
 
   function pauseTimer() {
@@ -728,8 +718,11 @@
     pauseTimer();
     stopSpeech();
     if (isManualBlock) {
-      syncToCurrentClock(autoStart);
-      if (autoStart) startCountdownInterval();
+      syncToCurrentClock(false);
+      if (autoStart && timeLeft > 0) {
+        isRunning = true;
+        timerId = setInterval(tick, 500);
+      }
       return;
     }
     if (currentStep < stepsData.length) {
@@ -739,10 +732,12 @@
     }
     var info = stepsData[currentStep - 1];
     timeLeft = info.mins * 60;
+    stepEndTimestamp = Date.now() + (timeLeft * 1000);
     updateUI();
     if (autoStart) {
       triggerEvent(info.eventId, info.ord);
-      startCountdownInterval();
+      isRunning = true;
+      timerId = setInterval(tick, 500);
     }
   }
 
@@ -755,7 +750,8 @@
     } catch (e) {}
   }
 
-  syncToCurrentClock(false);
+  // Ao carregar a página, posiciona imediatamente na faixa atual do relógio sem disparar áudio antes do toque
+  syncToCurrentClock(true);
 </script>
 </body>
 </html>
